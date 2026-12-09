@@ -5,14 +5,16 @@ import { useApp } from '../context/AppContext'
 import Carousel from '../components/Carousel'
 import Catalogue from './Catalogue'
 import { Spinner, ErrorState } from '../components/Spinner'
+import { ProductCard } from '../components/ProductCard'
 import useSeo from '../hooks/useSeo'
 import { absolute, organisationJsonLd } from '../lib/seo'
 
-function Section({ title, children }) {
+function Section({ title, action, children }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-12">
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2 className="font-serif text-2xl text-noir">{title}</h2>
+        {action}
       </div>
       {children}
     </section>
@@ -66,6 +68,7 @@ export default function Home() {
   const { locale, t } = useApp()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const [offers, setOffers] = useState([])
 
   useEffect(() => {
     let alive = true
@@ -75,6 +78,18 @@ export default function Home() {
       .home(locale)
       .then((d) => alive && setData(d))
       .catch((e) => alive && setError(e.message))
+    return () => {
+      alive = false
+    }
+  }, [locale])
+
+  useEffect(() => {
+    let alive = true
+    setOffers([])
+    api
+      .offers(locale, { per_page: 12 })
+      .then((res) => alive && setOffers(res.data || []))
+      .catch(() => alive && setOffers([]))
     return () => {
       alive = false
     }
@@ -167,6 +182,27 @@ export default function Home() {
             autoplay={2500}
             perViewClass="[--pv:1] sm:[--pv:2] lg:[--pv:3]"
             renderItem={(b) => <BrandCard brand={b} discoverLabel={t('home', 'discover')} />}
+          />
+        </Section>
+      )}
+
+      {offers.length > 0 && (
+        <Section
+          title={t('nav', 'offers')}
+          action={
+            <Link
+              to={`/${locale}/offers`}
+              className="text-xs uppercase tracking-widest text-noir/60 transition hover:text-noir"
+            >
+              {t('home', 'discover')}
+            </Link>
+          }
+        >
+          <Carousel
+            items={offers}
+            ariaLabel={t('nav', 'offers')}
+            perViewClass="[--pv:2] sm:[--pv:3] lg:[--pv:4]"
+            renderItem={(p) => <ProductCard product={p} />}
           />
         </Section>
       )}
