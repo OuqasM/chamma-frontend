@@ -16,8 +16,10 @@ const SORTS = ['featured', 'newest', 'price_asc', 'price_desc', 'name']
  * small screens — a long list of every brand is not something to push a phone
  * user past before they reach a single product.
  */
-function Filters({ category, brand, minPrice, maxPrice, bounds, onSelect, onClear, onClose }) {
+function Filters({ category, brand, minPrice, maxPrice, bounds, onSelect, onClear, onClose, categories, brands }) {
   const { t, nav } = useApp()
+  const visibleCategories = categories ?? nav?.categories ?? []
+  const visibleBrands = brands ?? nav?.brands ?? []
 
   // The price fields are typed into, so they are committed on a pause: a
   // request per keystroke would flood the catalogue endpoint.
@@ -66,7 +68,7 @@ function Filters({ category, brand, minPrice, maxPrice, bounds, onSelect, onClea
               {t('common', 'allProducts')}
             </button>
           </li>
-          {nav?.categories?.map((c) => (
+          {visibleCategories.map((c) => (
             <li key={c.id}>
               <button
                 onClick={() => onSelect('category', c.slug)}
@@ -99,7 +101,7 @@ function Filters({ category, brand, minPrice, maxPrice, bounds, onSelect, onClea
           {t('nav', 'brands')}
         </p>
         <ul className="mt-2 space-y-0.5">
-          {nav?.brands?.map((b) => (
+          {visibleBrands.map((b) => (
             <li key={b.id}>
               <button
                 onClick={() => onSelect('brand', b.slug)}
@@ -190,7 +192,7 @@ function Filters({ category, brand, minPrice, maxPrice, bounds, onSelect, onClea
  * row, and leaves the metadata alone: the page it sits on owns the canonical
  * and the description, and two writers on the same <head> would fight over it.
  */
-export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, embedded = false }) {
+export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, section, embedded = false, onFiltersChange }) {
   const { locale, t, nav } = useApp()
   const [params, setParams] = useSearchParams()
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -205,13 +207,28 @@ export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, emb
       per_page: params.get('per_page') || PER_PAGE,
       sort: params.get('sort') || (mode === 'offers' ? 'featured' : 'featured'),
       q: params.get('q') || undefined,
+      section: section || params.get('section') || undefined,
       category: fixedCategory || params.get('category') || undefined,
       brand: fixedBrand || params.get('brand') || undefined,
       min_price: params.get('min_price') || undefined,
       max_price: params.get('max_price') || undefined,
     }
     return q
-  }, [params, mode, fixedCategory, fixedBrand])
+  }, [params, mode, fixedCategory, fixedBrand, section])
+
+  // When the parent switches section (home Perfumes/Skincare toggle), drop
+  // filters that don't belong to the selected section and go back to page 1.
+  const prevSection = useRef(section)
+  useEffect(() => {
+    if (prevSection.current === section) return
+    prevSection.current = section
+    const next = new URLSearchParams(params)
+    next.delete('category')
+    next.delete('brand')
+    next.delete('page')
+    setParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -302,6 +319,10 @@ export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, emb
   const activeCount = [query.category, query.brand, query.min_price, query.max_price].filter(Boolean).length
   const showSidebar = !fixedCategory && !fixedBrand
 
+  useEffect(() => {
+    onFiltersChange?.(hasFilters)
+  }, [hasFilters, onFiltersChange])
+
   const title =
     mode === 'offers'
       ? t('nav', 'offers')
@@ -309,7 +330,9 @@ export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, emb
         ? `${t('nav', 'search')}: ${params.get('q') || ''}`
         : query.sort === 'newest'
           ? t('nav', 'new')
-          : t('nav', 'shop')
+          : section
+            ? t('home', section)
+            : t('nav', 'shop')
 
   const isSearch = mode === 'search'
 
@@ -339,6 +362,24 @@ export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, emb
     enabled: !embedded,
   })
 
+  const visibleCategories = useMemo(() => {
+    const list = nav?.categories || []
+    const activeSection = section || params.get('section')
+    if (!activeSection) return list
+    const hasSectionData = list.some((c) => c.section)
+    if (!hasSectionData) return list
+    return list.filter((c) => c.section === activeSection)
+  }, [nav, section, params])
+
+  const visibleBrands = useMemo(() => {
+    const list = nav?.brands || []
+    const activeSection = section || params.get('section')
+    if (!activeSection) return list
+    const hasSectionData = list.some((b) => b.section)
+    if (!hasSectionData) return list
+    return list.filter((b) => b.section === activeSection)
+  }, [nav, section, params])
+
   const filterProps = {
     category: query.category || '',
     brand: query.brand || '',
@@ -346,6 +387,8 @@ export default function Catalogue({ mode = 'all', fixedCategory, fixedBrand, emb
     maxPrice: params.get('max_price') || '',
     bounds,
     onSelect: setParam,
+    categories: visibleCategories,
+    brands: visibleBrands,
   }
 
   // The heading is an `h2` when the catalogue is embedded: the page it sits

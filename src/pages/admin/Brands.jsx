@@ -3,7 +3,7 @@ import { adminApi, imageUrl } from '../../lib/api'
 import { useApp } from '../../context/AppContext'
 import { useAdmin } from '../../context/AdminContext'
 import { EmptyState, ErrorState, Spinner } from '../../components/Spinner'
-import { TextInput, Toggle } from '../../components/admin/Form'
+import { Select, TextInput, Toggle } from '../../components/admin/Form'
 import { ActionMenu, Badge, Banner, GhostButton, Modal, PageHeader, Panel, PrimaryButton, Table, Td } from '../../components/admin/Ui'
 
 // Everything is entered once: a brand is called the same thing in every
@@ -11,6 +11,7 @@ import { ActionMenu, Badge, Banner, GhostButton, Modal, PageHeader, Panel, Prima
 const blank = () => ({
   name: '',
   slug: '',
+  section: 'perfumes',
   origin: '',
   logo: '',
   position: '',
@@ -72,6 +73,7 @@ export default function AdminBrands() {
     setForm({
       name: brand.name || '',
       slug: brand.slug || '',
+      section: brand.section || 'perfumes',
       origin: brand.origin || '',
       logo: brand.logo_path || '',
       position: brand.position ?? '',
@@ -102,6 +104,7 @@ export default function AdminBrands() {
     const body = {
       name: form.name,
       slug: form.slug === '' ? null : form.slug,
+      section: form.section,
       origin: form.origin === '' ? null : form.origin,
       logo: form.logo === '' ? null : form.logo,
       position: form.position === '' ? null : Number(form.position),
@@ -160,7 +163,7 @@ export default function AdminBrands() {
         {brands.length === 0 ? (
           <EmptyState title={t('admin', 'noBrands')} />
         ) : (
-          <Table head={[t('admin', 'logo'), t('admin', 'name'), t('admin', 'origin'), t('admin', 'position'), t('admin', 'products'), t('admin', 'status'), t('admin', 'actions')]}>
+          <Table head={[t('admin', 'logo'), t('admin', 'name'), t('admin', 'section'), t('admin', 'origin'), t('admin', 'position'), t('admin', 'products'), t('admin', 'status'), t('admin', 'actions')]}>
             {brands.map((b) => (
               <tr key={b.id} className="transition hover:bg-stone-50">
                 <Td>
@@ -176,6 +179,7 @@ export default function AdminBrands() {
                   {b.name}
                   {b.tagline && <span className="block text-xs text-stone-500">{b.tagline}</span>}
                 </Td>
+                <Td><Badge tone={b.section === 'skincare' ? 'info' : 'accent'}>{t('admin', b.section || 'perfumes')}</Badge></Td>
                 <Td className="text-stone-600">{b.origin || '—'}</Td>
                 {/* The storefront sorts every brand list by this number, so it
                     belongs in the table: without it the order looks arbitrary and
@@ -237,6 +241,15 @@ export default function AdminBrands() {
             <TextInput label={t('admin', 'slug')} value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))} error={errors.slug?.[0]} />
             <TextInput label={t('admin', 'origin')} value={form.origin} onChange={(e) => setForm((f) => ({ ...f, origin: e.target.value }))} error={errors.origin?.[0]} />
           </div>
+          <Select
+            label={t('admin', 'section')}
+            value={form.section}
+            onChange={(e) => setForm((f) => ({ ...f, section: e.target.value }))}
+            error={errors.section?.[0]}
+          >
+            <option value="perfumes">{t('admin', 'perfumes')}</option>
+            <option value="skincare">{t('admin', 'skincare')}</option>
+          </Select>
           <TextInput label={t('admin', 'position')} type="number" min="0" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))} error={errors.position?.[0]} />
 
           <div>

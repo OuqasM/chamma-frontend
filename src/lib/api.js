@@ -171,7 +171,7 @@ export const api = {
   product: (l, slug, opts) => scoped(l)(`/products/${encodeURIComponent(slug)}`, opts),
   brands: (l) => scoped(l)('/brands'),
   brand: (l, slug, opts) => scoped(l)(`/brands/${encodeURIComponent(slug)}`, opts),
-  categories: (l) => scoped(l)('/categories'),
+  categories: (l, params, opts) => scoped(l)('/categories', { ...opts, params }),
   category: (l, slug, opts) => scoped(l)(`/categories/${encodeURIComponent(slug)}`, opts),
   search: (l, params, opts) => scoped(l)('/search', { ...opts, params }),
 

@@ -40,6 +40,7 @@ vi.mock('../lib/api', () => ({
     // this file measures the *brand* carousel's cadence, and the catalogue
     // renders no carousel of its own.
     products: () => Promise.resolve({ data: [], meta: null }),
+    offers: () => Promise.resolve({ data: [] }),
   },
   imageUrl: () => null,
   absolute: (p) => `https://chammastore.com${p}`,

@@ -69,6 +69,8 @@ export default function Home() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [offers, setOffers] = useState([])
+  const [section, setSection] = useState('perfumes')
+  const [filtersActive, setFiltersActive] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -207,21 +209,54 @@ export default function Home() {
         </Section>
       )}
 
-      {/* The boutique's own view, under the hero: every product, with the
-          filters that find them and the page row that walks through them.
+      {/* The boutique's own view, split into two collections. A refined switch
+          chooses the department (perfumes or skincare) and the catalogue below
+          shows only the products whose categories belong to that department. */}
+      <div className="mx-auto max-w-7xl px-4 pt-14">
+        <div className="flex flex-col items-center gap-5 text-center">
+          <p className="text-[11px] uppercase tracking-[0.35em] text-stone-400">
+            {t('home', 'sectionAria')}
+          </p>
+          <div
+            className={`relative inline-flex items-center rounded-full border border-stone-200 bg-[#f7f4f1] p-1 shadow-[0_2px_18px_rgba(0,0,0,0.05)] transition-opacity ${
+              filtersActive ? 'opacity-50' : ''
+            }`}
+            role="radiogroup"
+            aria-label={t('home', 'sectionAria')}
+          >
+            {[
+              { value: 'perfumes', label: t('home', 'perfumes') },
+              { value: 'skincare', label: t('home', 'skincare') },
+            ].map((opt) => {
+              const active = section === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={filtersActive}
+                  onClick={() => setSection(opt.value)}
+                  className={`relative min-w-[148px] rounded-full px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.28em] transition-all duration-300 ease-out sm:min-w-[190px] sm:px-10 ${
+                    active
+                      ? 'bg-noir text-ivory shadow-[0_8px_24px_rgba(0,0,0,0.18)]'
+                      : 'text-stone-500 hover:text-noir'
+                  } ${filtersActive ? 'cursor-not-allowed' : ''}`}
+                >
+                  {opt.label}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <span className="h-px w-10 bg-gold/50" />
+            <span className="h-1 w-1 rotate-45 bg-gold/70" />
+            <span className="h-px w-10 bg-gold/50" />
+          </div>
+        </div>
+      </div>
 
-          It replaces the three shelves that were here — "Les plus aimés",
-          "Fraîchement arrivés", "Nos coups de cœur" — which showed twelve
-          products between them and said nothing about the rest of the shop.
-          A visitor who never opened the menu found a dozen perfumes in a
-          store that carries hundreds, and the only way to the others was to
-          know the word "Boutique" and go looking for it.
-
-          The catalogue is embedded rather than linked so that the landing
-          page *is* the shop: the same filters, the same sorting, the same
-          page row, and the page number in the URL so a listing can still be
-          sent to someone else. */}
-      <Catalogue mode="all" embedded />
+      <Catalogue mode="all" embedded section={section} onFiltersChange={setFiltersActive} />
     </>
   )
 }
